@@ -18,14 +18,25 @@ int main() {
         return 1;
     }
 
-    std::cout << "File descriptor is: " << fd;
+    std::cout << "File descriptor is: " << fd << '\n';
     int bindReturn{bind(fd, reinterpret_cast<sockaddr*> (&address), sizeof(address))};
 
     if (bindReturn == -1) {
-        std::cerr << "Binding didnt work";
+        std::cerr << "Binding didnt work\n";
+        close(fd);
         return 1;
     }
 
+    int listening{listen(fd, 20)};
+    if (listening == -1 ) {
+        std::cerr << "Listening failed\n";
+        close(fd);
+        return 1;
+    }
+
+    const char* address_in_dotted_notation;
+    inet_ntop(AF_INET, &(address.sin_addr.s_addr), reinterpret_cast<char *>(&address_in_dotted_notation), INET_ADDRSTRLEN);
+    std::cout << "Listening on: " << *address_in_dotted_notation << ":" << ntohs(address.sin_port);
     close(fd);
     return 0;
 }
