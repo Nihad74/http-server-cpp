@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 4.3)
+project(http_server_cpp)
+
+set(CMAKE_CXX_STANDARD 20)
+
+add_executable(http_server_cpp main.cpp)
