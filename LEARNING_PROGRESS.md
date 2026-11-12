@@ -3,16 +3,17 @@
 Stand: 2026-11-12
 
 ## Aktueller Meilenstein
-- Phase: Woche 1, Grundlagen von POSIX-Sockets.
-- Aktuelle Aufgabe: Ressourcenfreigabe nach dem Umbau der Adressausgabe vervollständigen; anschließend verbleibende Fehlerbehandlung prüfen.
-- Erwartetes Ergebnis: Gültigen Socket auch auf dem erfolgreichen Programmpfad explizit schließen; funktionierende Ausgabe beibehalten.
-- Repository-Befund: std::array-Zielbuffer, inet_ntop()-Fehlerprüfung und vollständige Ausgabe umgesetzt. Build und Start erfolgreich; Ausgabe `Listening on: 127.0.0.1:8080`. Explizites close(fd) im Erfolgsfall fehlt nach dem Umbau wieder. Direkte Includes <array> und <cstdint> fehlen; Kompilation funktioniert hier über indirekte Includes. inet_pton()-Ergebnis bleibt ungeprüft.
+- Phase: Erster Netzwerk-Meilenstein funktional erreicht: socket(), bind(), listen() und explizite Freigabe.
+- Aktuelle Aufgabe: Kleine Restkorrektur an der Ergebnisprüfung von inet_pton(), bevor die nächste Netzwerkoperation beginnt.
+- Erreichtes Ergebnis: IPv4-TCP-Socket erzeugen, an 127.0.0.1:8080 binden, Bereitschaft herstellen, Adresse lesbar ausgeben und Socket schließen. Noch kein Client übernommen oder HTTP verarbeitet.
+- Repository-Befund: Direkte Includes <array>/<cstdint>, IPPROTO_TCP und explizites close(fd) im Erfolgsfall ergänzt. inet_pton() wird auf 0 geprüft, aber -1 noch nicht abgefangen. fd-Prüfung steht nach der Adressumwandlung. Aktueller Build und Start erfolgreich; Ausgabe `Listening on: 127.0.0.1:8080`.
 
 ## Abgeschlossene Aufgaben
 - Erste Socket-Aufgabe abgeschlossen, mit konzeptionellen Hinweisen (höchste Stufe 2): IPv4-TCP-Socket erzeugen, Rückgabewert prüfen, Descriptor ausgeben und explizit schließen. Nach Review eigenständig fehlende Freigabe sowie anschließend Fehlerpfad und Exit-Status korrigiert. Kein Lösungscode vorgegeben.
 - Adressvorbereitung und Bindung an 127.0.0.1:8080 umgesetzt. Pointer-Argument und Portdarstellung nach Hinweisen korrigiert. Nutzer hat bind()-Fehlerprüfung ergänzt und anschließend die fehlende explizite Socket-Freigabe im Fehlerpfad selbst korrigiert. Freier und belegter Port erneut zur Laufzeit geprüft. Teilaufgabe lokale Bindung samt Freigabe abgeschlossen; Ergebnisprüfung von inet_pton() bleibt offen.
 - listen()-Schritt selbst implementiert, ohne vorgegebenen Lösungscode: nach bind() Bereitschaft herstellen, Rückgabewert prüfen, Erfolg ausgeben und Socket schließen. Build und Erfolgsfall zur Laufzeit geprüft. listen()-Fehlerfall nicht ausgeführt; Verständnis von backlog noch nicht nachgewiesen.
 - Lesbare IPv4-/Portausgabe funktioniert. std::array, .data(), .size() und inet_ntop()-Fehlerprüfung nach ausdrücklich angefordertem Codebeispiel übernommen. Mit deutlicher Anleitung umgesetzt; Verständnis noch nicht eigenständig belegt. Erfolgsfall gebaut und ausgeführt.
+- Erster Netzwerk-Meilenstein funktional abgeschlossen; Erfolgsfall erneut gebaut und ausgeführt. Hinweise aus dem Review zu Includes, benanntem Protokoll und erfolgreicher Freigabe übernommen. Vollständige Fehlerbehandlung der Adressumwandlung noch offen.
 
 ## Nachgewiesen beherrschte Konzepte
 - Noch keine durch eigenen Code oder Erklärungen nachgewiesen.
@@ -30,18 +31,18 @@ Stand: 2026-11-12
 ## Wissenslücken und offene Nachweise
 - `socket()`, Prüfung auf -1, Erfolgs-/Fehlerstatus und bedingtes `close()` im Code korrekt angewendet. Der Fehlerpfad wurde bisher nicht zur Laufzeit ausgeführt.
 - Ressourcenbesitz nach Korrektur korrekt umgesetzt. Nutzer sagt selbst korrekt voraus, dass `close(-1)` fehlschlägt, und fragt nach der dokumentierten Begründung. Fundstellen erläutert: `socket(2)` RETURN VALUES sowie `close(2)` ERRORS/EBADF und RETURN VALUES. Eigenständiges Verknüpfen dieser Angaben noch nicht nachgewiesen.
-- `PF_INET` und Protokollnummer 6 funktionieren im geprüften Aufbau. `IPPROTO_TCP` wurde erklärt, aber noch nicht verwendet; kein Hindernis für den Abschluss dieser Aufgabe.
-- Aktueller Buffer und Textausgabe funktionieren, wurden aber nach explizitem Beispiel umgesetzt. Pointer-/Speicherverständnis bleibt zu festigen. inet_pton()-Ergebnis ungeprüft; explizite Freigabe im Erfolgsfall erneut verloren. accept() noch nicht begonnen.
+- Benannten Protokollwert IPPROTO_TCP nach Quellenhinweis inzwischen eingesetzt; frühere Protokollnummer 6 ersetzt.
+- Aktuelle Bufferverwendung und Textausgabe funktionieren nach angefordertem Beispiel. Eigenständige Beherrschung bleibt unbestätigt. inet_pton()-Prüfung erfasst 0, aber nicht -1; socket()-Fehlerprüfung folgt erst nach der Adressumwandlung. accept() noch nicht begonnen.
 
 ## Benötigte Unterstützung
 - Hilfen bisher: Manpage-Navigation und Quellen für Header, Bedeutung von sockaddr/sockaddr_in, fest vorgegebene Arraylänge von sin_zero, Objekt versus Pointer sowie Grenzen von static_cast und vorgesehene Pointer-Umwandlung per reinterpret_cast.
 - Höchste Hinweisstufe: 4. Auf ausdrückliche Nachfrage Beispiele zur leeren sockaddr_in-Initialisierung sowie zum std::array-Ausgabeblock mit inet_ntop()-Fehlerprüfung gezeigt. Keine vollständige Serverimplementierung vorgegeben; eigenständige Beherrschung dieser Beispiele noch nicht nachgewiesen.
 
 ## Nächste empfohlene Aufgabe
-- Zuerst die explizite Socket-Freigabe auf dem erfolgreichen Programmpfad wieder sicherstellen; Ausgabe beibehalten.
-- Danach Fehlerfälle der Eingabe-Adressumwandlung berücksichtigen: 1 bedeutet Erfolg, 0 ungültigen Text, -1 Fehler. Rückgabewertkonventionen gezielt in der Dokumentation nachschlagen lassen.
-- Reviewhinweise: Verwendete Standardbibliotheks-Header direkt einbinden; bei Systemaufruffehlern den Fehlergrund über errno verständlich ausgeben. Bei inet_pton()==0 ist errno nicht der Fehlergrund.
-- Benannte Protokoll-/Konfigurationswerte, Compilerwarnungen und später RAII sind weitere Verbesserungen; vorerst keine Wrapper oder größeren Refactorings einführen.
+- Kleine Restkorrektur: Adressumwandlung nur bei Rückgabewert 1 als erfolgreich behandeln; 0 und -1 unterscheiden beziehungsweise als Fehlschlag behandeln. Fehlerpfade dürfen keinen ungültigen Descriptor schließen.
+- Passung: Festigt bekannte Rückgabewertprüfung, ohne ein neues Konzept einzuführen. Prüfreihenfolge von Socket-Erzeugung und nachfolgenden Operationen bei Bedarf klären.
+- Danach nächster Meilenstein: Einen TCP-Client übernehmen. Noch keine accept()-Implementierung oder vollständige neue Aufgabe vorgegeben.
+- Bessere Systemfehlermeldungen und später RAII bleiben Verbesserungen; sie sind kein Anlass, den bereits erreichten Funktionsumfang zu bestreiten.
 
 ## Zusammenarbeit
 - Deutsch; eine überschaubare Programmieraufgabe pro Schritt.

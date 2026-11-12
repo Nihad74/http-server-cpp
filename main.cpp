@@ -8,11 +8,11 @@
 
 int main() {
 
-    const int fd{socket(PF_INET, SOCK_STREAM, 6)};
+    const int fd{socket(PF_INET, SOCK_STREAM, IPPROTO_TCP)};
     std::uint16_t port{8080};
 
     sockaddr_in address{.sin_family = AF_INET, .sin_port = htons(port), .sin_zero={} };
-    if (inet_pton(AF_INET, "127.0.0.1", &(address.sin_addr)) == 0) {
+    if (int status = (inet_pton(AF_INET, "127.0.0.1", &(address.sin_addr))) == 0 || status == -1 ) {
         std::cout << "Address conversion failed";
         close(fd);
         return 1;
