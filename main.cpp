@@ -1,16 +1,22 @@
-#include <iostream>
+#include <cstdint>
 #include <sys/socket.h>
 #include <unistd.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <array>
+#include <iostream>
 
 int main() {
 
-    int fd{socket(PF_INET, SOCK_STREAM, 6)};
+    const int fd{socket(PF_INET, SOCK_STREAM, 6)};
     std::uint16_t port{8080};
 
     sockaddr_in address{.sin_family = AF_INET, .sin_port = htons(port), .sin_zero={} };
-    inet_pton(AF_INET, "127.0.0.1", &(address.sin_addr));
+    if (inet_pton(AF_INET, "127.0.0.1", &(address.sin_addr)) == 0) {
+        std::cout << "Address conversion failed";
+        close(fd);
+        return 1;
+    }
 
 
     if (fd == -1 ) {
@@ -19,24 +25,29 @@ int main() {
     }
 
     std::cout << "File descriptor is: " << fd << '\n';
-    int bindReturn{bind(fd, reinterpret_cast<sockaddr*> (&address), sizeof(address))};
 
-    if (bindReturn == -1) {
+    if (const int bindReturn{bind(fd, reinterpret_cast<sockaddr*> (&address), sizeof(address))}; bindReturn == -1) {
         std::cerr << "Binding didnt work\n";
         close(fd);
         return 1;
     }
 
-    int listening{listen(fd, 20)};
-    if (listening == -1 ) {
+    if (const int listening{listen(fd, 20)}; listening == -1 ) {
         std::cerr << "Listening failed\n";
         close(fd);
         return 1;
     }
 
-    const char* address_in_dotted_notation;
-    inet_ntop(AF_INET, &(address.sin_addr.s_addr), reinterpret_cast<char *>(&address_in_dotted_notation), INET_ADDRSTRLEN);
-    std::cout << "Listening on: " << *address_in_dotted_notation << ":" << ntohs(address.sin_port);
+
+    std::array<char, INET_ADDRSTRLEN> buffer{};
+
+    if (inet_ntop(AF_INET, &address.sin_addr, buffer.data(), buffer.size()) == nullptr) {
+        std::cerr << "Address conversion failed\n";
+        close(fd);
+        return 1;
+    }
+
+    std::cout << "Listening on: " << buffer.data() << ":" << ntohs(address.sin_port) << '\n';
     close(fd);
     return 0;
 }
