@@ -9,6 +9,11 @@
 int main() {
 
     const int fd{socket(PF_INET, SOCK_STREAM, IPPROTO_TCP)};
+    if (fd == -1 ) {
+        std::cerr << "socket creation did not work";
+        return 1;
+    }
+
     std::uint16_t port{8080};
 
     sockaddr_in address{.sin_family = AF_INET, .sin_port = htons(port), .sin_zero={} };
@@ -19,10 +24,7 @@ int main() {
     }
 
 
-    if (fd == -1 ) {
-        std::cerr << "socket creation did not work";
-        return 1;
-    }
+
 
     std::cout << "File descriptor is: " << fd << '\n';
 
