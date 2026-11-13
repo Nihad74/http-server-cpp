@@ -50,6 +50,22 @@ int main() {
     }
 
     std::cout << "Listening on: " << buffer.data() << ":" << ntohs(address.sin_port) << '\n';
+
+
+    sockaddr_storage their_addr{};
+    socklen_t addr_size = sizeof(their_addr);
+    const int new_fd{accept(fd, reinterpret_cast<struct sockaddr *>(&their_addr), &addr_size)};
+
+    if (new_fd == -1 ) {
+        std::cout << "Accept didn't work";
+        close(fd);
+        return 1;
+
+    }
+
+    std::cout << "Client connected!";
+
+    close(new_fd);
     close(fd);
     return 0;
 }
