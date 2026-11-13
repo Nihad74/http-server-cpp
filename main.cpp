@@ -5,6 +5,7 @@
 #include <arpa/inet.h>
 #include <array>
 #include <iostream>
+#include <cstdio>
 
 int main() {
 
@@ -14,7 +15,7 @@ int main() {
         return 1;
     }
 
-    std::uint16_t port{8080};
+    std::uint16_t port{8089};
 
     sockaddr_in address{.sin_family = AF_INET, .sin_port = htons(port), .sin_zero={} };
     if (const int status = (inet_pton(AF_INET, "127.0.0.1", &(address.sin_addr))); status == 0 || status == -1 ) {
@@ -22,8 +23,6 @@ int main() {
         close(fd);
         return 1;
     }
-
-
 
 
     std::cout << "File descriptor is: " << fd << '\n';
@@ -64,6 +63,25 @@ int main() {
     }
 
     std::cout << "Client connected!";
+
+    std::array<char,255> received_bytes{};
+    const auto received_status{recv(new_fd, received_bytes.data(), received_bytes.size(), 0)};
+
+    if(received_status == -1){
+        std::cout << "Error in receiving";
+        close(new_fd);
+        close(fd);
+        return 1;   
+    } else if(received_status == 0) {
+        std::cout << "Remote side has closed the connection";
+        close(new_fd);
+        close(fd);
+        return 0; 
+    }
+
+    std::cout << "The client sent " << received_status << " bytes! With the following data: ";
+    std::cout.write(received_bytes.data(), received_status);
+
 
     close(new_fd);
     close(fd);
