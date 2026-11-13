@@ -13,5 +13,7 @@ int Socket::getFD() const {
 }
 
 Socket::~Socket() {
-    close(m_fd);
+    if (m_fd != -1) {
+        close(m_fd);
+    }
 }

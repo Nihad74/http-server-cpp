@@ -11,4 +11,6 @@ public:
     explicit Socket(int fd);
     int getFD() const;
     ~Socket();
+    Socket(const Socket&) = delete;
+    Socket& operator=(const Socket&) = delete;
 };
