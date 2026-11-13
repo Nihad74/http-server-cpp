@@ -1,0 +1,14 @@
+//
+// Created by Nihad Uddin on 13.11.26.
+//
+
+#pragma once
+
+class Socket {
+private:
+    int m_fd{};
+public:
+    explicit Socket(int fd);
+    int getFD() const;
+    ~Socket();
+};
