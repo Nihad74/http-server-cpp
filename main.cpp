@@ -75,5 +75,15 @@ int main() {
     std::cout << "The client sent " << received_status << " bytes! With the following data: ";
     std::cout.write(received_bytes.data(), received_status);
 
+    ssize_t bytes_send{0};
+    while (bytes_send < received_status) {
+        const ssize_t send_status = send(accepted_connection.getFD(), received_bytes.data() + bytes_send, received_status-bytes_send,0);
+        if (send_status <= 0) {
+            std::cout << "Sending failed";
+            return 1;
+        }
+        bytes_send += send_status;
+    }
+
     return 0;
 }
