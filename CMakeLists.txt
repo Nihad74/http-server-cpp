@@ -5,4 +5,4 @@ set(CMAKE_CXX_STANDARD 20)
 
 add_executable(http_server_cpp main.cpp
         Socket.cpp
-        Socket.h)
+        Server.cpp)

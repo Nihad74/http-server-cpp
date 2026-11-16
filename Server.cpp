@@ -1,0 +1,77 @@
+#include "Server.h"
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <iostream>
+#include <array>
+
+#include "Socket.h"
+
+Server::Server(int socketFileDescriptor, std::uint16_t port, std::string_view address):
+m_socketFileDescriptor{socketFileDescriptor}, m_port{port}, m_address{address}
+{
+
+}
+
+// sets up a server and returns the status code of the port and address the server listens to
+int Server::setup() const{
+    sockaddr_in address{.sin_family = AF_INET, .sin_port = htons(m_port), .sin_zero={} };
+    if (const int status = (inet_pton(AF_INET, m_address.c_str(), &(address.sin_addr))); status == 0 || status == -1 ) {
+        std::cout << "Address conversion failed";
+        return 1;
+    }
+
+
+    std::cout << "File descriptor is: " << m_socketFileDescriptor << '\n';
+
+    if (const int bindReturn{bind(m_socketFileDescriptor, reinterpret_cast<sockaddr*> (&address), sizeof(address))}; bindReturn == -1) {
+        std::perror("bind");
+        std::cerr << "Binding didnt work\n";
+        return 1;
+    }
+
+    const int listeningStatus{listen(m_socketFileDescriptor, 20)};
+    if (listeningStatus == -1 ) {
+        std::cerr << "Listening failed\n";
+        return 1;
+    }
+
+
+    std::array<char, INET_ADDRSTRLEN> buffer{};
+
+    if (inet_ntop(AF_INET, &address.sin_addr, buffer.data(), buffer.size()) == nullptr) {
+        std::cerr << "Address conversion failed\n";
+        return 1;
+    }
+
+    std::cout << "Listening on: " << buffer.data() << ":" << ntohs(address.sin_port) << '\n';
+    return listeningStatus;
+}
+// accept a Connection and return status
+int Server::acceptConnection() const {
+    sockaddr_storage their_addr{};
+    socklen_t addr_size = sizeof(their_addr);
+    const Socket accepted_connection{accept(m_socketFileDescriptor, reinterpret_cast<struct sockaddr *>(&their_addr), &addr_size)};
+
+    if (accepted_connection.getFD() == -1 ) {
+        std::cout << "Accept didn't work";
+        return 1;
+
+    }
+
+    std::cout << "Client connected!\n";
+    return accepted_connection.getFD();
+}
+
+
+
+std::uint16_t Server::getPort() const{
+    return m_port; 
+}
+
+int Server::getSocketFileDescriptor() const{
+    return m_socketFileDescriptor; 
+}
+
+std::string_view Server::getAddress() const{
+    return m_address; 
+}
