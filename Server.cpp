@@ -26,7 +26,7 @@ int Server::setup() const{
     if (const int bindReturn{bind(m_socketFileDescriptor, reinterpret_cast<sockaddr*> (&address), sizeof(address))}; bindReturn == -1) {
         std::perror("bind");
         std::cerr << "Binding didnt work\n";
-        return 1;
+        return -1;
     }
 
     const int listeningStatus{listen(m_socketFileDescriptor, 20)};

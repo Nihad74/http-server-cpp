@@ -42,7 +42,7 @@ int main() {
             const int bytes_send{server.sendMessage(received_status, accepted_connection, received_bytes)};
 
             if (bytes_send == -1) {
-                return -1;
+                break;
             }
             std::cout << "Sent " << bytes_send << "bytes.\n";
         }
