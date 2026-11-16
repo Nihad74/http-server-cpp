@@ -17,11 +17,14 @@ int Server::setup() const{
     sockaddr_in address{.sin_family = AF_INET, .sin_port = htons(m_port), .sin_zero={} };
     if (const int status = (inet_pton(AF_INET, m_address.c_str(), &(address.sin_addr))); status == 0 || status == -1 ) {
         std::cout << "Address conversion failed";
-        return 1;
+        return -1;
     }
 
 
     std::cout << "File descriptor is: " << m_socketFileDescriptor << '\n';
+
+    int opt{1};
+    setsockopt(m_socketFileDescriptor, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
 
     if (const int bindReturn{bind(m_socketFileDescriptor, reinterpret_cast<sockaddr*> (&address), sizeof(address))}; bindReturn == -1) {
         std::perror("bind");

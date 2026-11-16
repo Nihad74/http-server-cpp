@@ -46,19 +46,18 @@ public:
         std::cout << std::endl;
     }
 
-
-    template <std::size_t N>
-    int sendMessage(int received_status, const Socket& acceptedConnection, const std::array<char, N> &received_bytes) {
-        ssize_t bytes_send{0};
-        while (bytes_send < received_status) {
-            const ssize_t send_status = send(acceptedConnection.getFD(), received_bytes.data() + bytes_send, received_status-bytes_send,0);
+    size_t sendMessage(const Socket& acceptedConnection, const std::string_view message) {
+        size_t bytes_send{0};
+        const size_t message_size = message.size();
+        while (bytes_send < message_size) {
+            const size_t send_status = send(acceptedConnection.getFD(), message.data() + bytes_send, message_size-bytes_send,0);
             if (send_status <= 0) {
                 std::cout << "Sending failed";
                 return -1;
             }
             bytes_send += send_status;
         }
-        return static_cast<int>(bytes_send);
+        return bytes_send;
     }
     
 };
