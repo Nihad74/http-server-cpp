@@ -27,6 +27,7 @@ int main() {
     std::cout << "File descriptor is: " << socket1.getFD() << '\n';
 
     if (const int bindReturn{bind(socket1.getFD(), reinterpret_cast<sockaddr*> (&address), sizeof(address))}; bindReturn == -1) {
+        std::perror("bind");
         std::cerr << "Binding didnt work\n";
         return 1;
     }
@@ -48,42 +49,46 @@ int main() {
 
     while(true){
         sockaddr_storage their_addr{};
-    socklen_t addr_size = sizeof(their_addr);
-    const Socket accepted_connection{accept(socket1.getFD(), reinterpret_cast<struct sockaddr *>(&their_addr), &addr_size)};
+        socklen_t addr_size = sizeof(their_addr);
+        const Socket accepted_connection{accept(socket1.getFD(), reinterpret_cast<struct sockaddr *>(&their_addr), &addr_size)};
 
-    if (accepted_connection.getFD() == -1 ) {
-        std::cout << "Accept didn't work";
-        return 1;
-
-    }
-
-    std::cout << "Client connected!\n";
-
-    std::array<char,255> received_bytes{};
-    const auto received_status{recv(accepted_connection.getFD(), received_bytes.data(), received_bytes.size(), 0)};
-
-    if(received_status == -1){
-        std::cout << "Error in receiving";
-        return 1;   
-    }
-
-    if(received_status == 0) {
-        std::cout << "Remote side has closed the connection";
-        return 0; 
-    }
-
-    std::cout << "The client sent " << received_status << " bytes! With the following data: ";
-    std::cout.write(received_bytes.data(), received_status);
-
-    ssize_t bytes_send{0};
-    while (bytes_send < received_status) {
-        const ssize_t send_status = send(accepted_connection.getFD(), received_bytes.data() + bytes_send, received_status-bytes_send,0);
-        if (send_status <= 0) {
-            std::cout << "Sending failed";
+        if (accepted_connection.getFD() == -1 ) {
+            std::cout << "Accept didn't work";
             return 1;
+
         }
-        bytes_send += send_status;
-    }
+
+        std::cout << "Client connected!\n";
+
+        while(true){
+            std::cout << "Waiting for data..." << std::endl; 
+            std::array<char,255> received_bytes{};
+            const auto received_status{recv(accepted_connection.getFD(), received_bytes.data(), received_bytes.size(), 0)};
+            std::cout << "recv returned: " << received_status << std::endl; 
+            if(received_status == -1){
+                std::cout << "Error in receiving";
+                return 1;   
+            }
+
+            if(received_status == 0) {
+                std::cout << "Remote side has closed the connection";
+                break; 
+            }
+
+            std::cout << "The client sent " << received_status << " bytes! With the following data: ";
+            std::cout.write(received_bytes.data(), received_status);
+            std::cout << std::endl; 
+
+            ssize_t bytes_send{0};
+            while (bytes_send < received_status) {
+                const ssize_t send_status = send(accepted_connection.getFD(), received_bytes.data() + bytes_send, received_status-bytes_send,0);
+                if (send_status <= 0) {
+                    std::cout << "Sending failed";
+                    return 1;
+                }
+                bytes_send += send_status;
+            }
+        }
 
     }
     
