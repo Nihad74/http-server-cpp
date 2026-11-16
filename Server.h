@@ -26,9 +26,15 @@ public:
         std::cout << "Waiting for data..." << std::endl;
         const auto received_status{recv(acceptedConnection.getFD(), received_bytes.data(), received_bytes.size(), 0)};
         std::cout << "recv returned: " << received_status << std::endl;
+
         if(received_status == -1){
             std::cout << "Error in receiving";
-            return 1;
+            return -1;
+        }
+
+        if (received_status == 0) {
+            std::cout << "Remote has closed the connection";
+            return -1;
         }
         return received_status;
     }
@@ -48,7 +54,7 @@ public:
             const ssize_t send_status = send(acceptedConnection.getFD(), received_bytes.data() + bytes_send, received_status-bytes_send,0);
             if (send_status <= 0) {
                 std::cout << "Sending failed";
-                return 1;
+                return -1;
             }
             bytes_send += send_status;
         }

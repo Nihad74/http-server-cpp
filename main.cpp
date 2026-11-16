@@ -33,14 +33,17 @@ int main() {
             std::array<char,255> received_bytes{};
             const int received_status = server.receiveMessage(accepted_connection, received_bytes);
 
-            if(received_status == 0) {
-                std::cout << "Remote side has closed the connection";
+            if(received_status == -1) {
                 break; 
             }
 
             Server::printReceivedMessage(received_status, received_bytes);
 
-            int bytes_send{server.sendMessage(received_status, accepted_connection, received_bytes)};
+            const int bytes_send{server.sendMessage(received_status, accepted_connection, received_bytes)};
+
+            if (bytes_send == -1) {
+                return -1;
+            }
             std::cout << "Sent " << bytes_send << "bytes.\n";
         }
 
