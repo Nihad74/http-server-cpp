@@ -3,6 +3,9 @@
 #include <cstdint>
 #include <iostream>
 #include <sys/socket.h>
+
+#include "Socket.h"
+
 class Server {
 private:
     int m_socketFileDescriptor; 
@@ -15,7 +18,7 @@ public:
     [[nodiscard]] int getSocketFileDescriptor() const;
     [[nodiscard]] std::uint16_t getPort() const;
     [[nodiscard]] std::string_view getAddress() const;
-    [[nodiscard]] int acceptConnection() const;
+    [[nodiscard]] Socket acceptConnection() const;
 
 
     template <std::size_t N>

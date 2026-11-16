@@ -25,6 +25,10 @@ int main() {
     while(true){
         Socket accepted_connection{server.acceptConnection()};
 
+        if (accepted_connection.getFD() == -1) {
+            return 1;
+        }
+
         while(true){
             std::array<char,255> received_bytes{};
             const int received_status = server.receiveMessage(accepted_connection.getFD(), received_bytes);
@@ -36,7 +40,7 @@ int main() {
 
             Server::printReceivedMessage(received_status, received_bytes);
 
-            int bytes_send{server.sendMessage(received_status, accepted_connection.getFD(), received_bytes)};
+            int bytes_send{server.sendMessage(received_status, accepted_connection, received_bytes)};
         }
 
     }

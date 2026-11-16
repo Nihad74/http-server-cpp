@@ -32,7 +32,7 @@ int Server::setup() const{
     const int listeningStatus{listen(m_socketFileDescriptor, 20)};
     if (listeningStatus == -1 ) {
         std::cerr << "Listening failed\n";
-        return 1;
+        return -1;
     }
 
 
@@ -40,26 +40,25 @@ int Server::setup() const{
 
     if (inet_ntop(AF_INET, &address.sin_addr, buffer.data(), buffer.size()) == nullptr) {
         std::cerr << "Address conversion failed\n";
-        return 1;
+        return -1;
     }
 
     std::cout << "Listening on: " << buffer.data() << ":" << ntohs(address.sin_port) << '\n';
     return listeningStatus;
 }
 // accept a Connection and return status
-int Server::acceptConnection() const {
+Socket Server::acceptConnection() const {
     sockaddr_storage their_addr{};
     socklen_t addr_size = sizeof(their_addr);
-    const Socket accepted_connection{accept(m_socketFileDescriptor, reinterpret_cast<struct sockaddr *>(&their_addr), &addr_size)};
+    const int fd{accept(m_socketFileDescriptor, reinterpret_cast<struct sockaddr *>(&their_addr), &addr_size)};
 
-    if (accepted_connection.getFD() == -1 ) {
+    if (fd == -1 ) {
         std::cout << "Accept didn't work";
-        return 1;
-
+        return Socket{fd};
     }
 
     std::cout << "Client connected!\n";
-    return accepted_connection.getFD();
+    return Socket{fd};
 }
 
 
