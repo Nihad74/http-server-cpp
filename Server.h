@@ -22,9 +22,9 @@ public:
 
 
     template <std::size_t N>
-    [[nodiscard]] int receiveMessage(int acceptedConnectionFD, std::array<char,N> received_bytes) const {
+    [[nodiscard]] int receiveMessage(const Socket& acceptedConnection, std::array<char,N> &received_bytes) const {
         std::cout << "Waiting for data..." << std::endl;
-        const auto received_status{recv(acceptedConnectionFD, received_bytes.data(), received_bytes.size(), 0)};
+        const auto received_status{recv(acceptedConnection.getFD(), received_bytes.data(), received_bytes.size(), 0)};
         std::cout << "recv returned: " << received_status << std::endl;
         if(received_status == -1){
             std::cout << "Error in receiving";
@@ -34,7 +34,7 @@ public:
     }
 
     template <std::size_t N>
-    static void printReceivedMessage(int receivedStatus, std::array<char, N> received_bytes) {
+    static void printReceivedMessage(int receivedStatus, const std::array<char, N> &received_bytes) {
         std::cout << "The client sent " << receivedStatus << " bytes! With the following data: ";
         std::cout.write(received_bytes.data(), receivedStatus);
         std::cout << std::endl;
@@ -42,10 +42,10 @@ public:
 
 
     template <std::size_t N>
-    int sendMessage(int received_status, int acceptedConnectionFD, std::array<char, N> received_bytes) {
+    int sendMessage(int received_status, const Socket& acceptedConnection, const std::array<char, N> &received_bytes) {
         ssize_t bytes_send{0};
         while (bytes_send < received_status) {
-            const ssize_t send_status = send(acceptedConnectionFD, received_bytes.data() + bytes_send, received_status-bytes_send,0);
+            const ssize_t send_status = send(acceptedConnection.getFD(), received_bytes.data() + bytes_send, received_status-bytes_send,0);
             if (send_status <= 0) {
                 std::cout << "Sending failed";
                 return 1;
