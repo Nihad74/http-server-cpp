@@ -46,8 +46,8 @@ int main() {
 
     std::cout << "Listening on: " << buffer.data() << ":" << ntohs(address.sin_port) << '\n';
 
-
-    sockaddr_storage their_addr{};
+    while(true){
+        sockaddr_storage their_addr{};
     socklen_t addr_size = sizeof(their_addr);
     const Socket accepted_connection{accept(socket1.getFD(), reinterpret_cast<struct sockaddr *>(&their_addr), &addr_size)};
 
@@ -85,5 +85,7 @@ int main() {
         bytes_send += send_status;
     }
 
+    }
+    
     return 0;
 }
