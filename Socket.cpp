@@ -4,6 +4,8 @@
 #include <unistd.h>
 #include "Socket.h"
 
+#include <iostream>
+
 Socket::Socket(int fd) : m_fd{fd} {
 
 }
@@ -14,6 +16,7 @@ int Socket::getFD() const {
 
 Socket::~Socket() {
     if (m_fd != -1) {
+        std::cerr << "Closing socket: " << m_fd << '\n';
         close(m_fd);
     }
 }

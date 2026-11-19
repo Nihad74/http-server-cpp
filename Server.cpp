@@ -16,17 +16,17 @@ m_socketFileDescriptor{socketFileDescriptor}, m_port{port}, m_address{address}
 int Server::setup() const{
     sockaddr_in address{.sin_family = AF_INET, .sin_port = htons(m_port), .sin_zero={} };
     if (const int status = (inet_pton(AF_INET, m_address.c_str(), &(address.sin_addr))); status == 0 || status == -1 ) {
-        std::cout << "Address conversion failed";
+        std::cout << "Address conversion failed\n";
         return -1;
     }
 
 
     std::cout << "File descriptor is: " << m_socketFileDescriptor << '\n';
 
-    int opt{1};
+    constexpr int opt{1};
     
     if(const int sockOptReturn{setsockopt(m_socketFileDescriptor, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt))}; sockOptReturn == -1){
-        std::cout << "setSockOptions failed.";
+        std::cout << "setSockOptions failed.\n";
         return -1; 
     }
 
@@ -60,8 +60,15 @@ Socket Server::acceptConnection() const {
     const int fd{accept(m_socketFileDescriptor, reinterpret_cast<struct sockaddr *>(&their_addr), &addr_size)};
 
     if (fd == -1 ) {
-        std::cout << "Accept didn't work";
+        std::cout << "Accept didn't work\n";
         return Socket{fd};
+    }
+
+    constexpr timeval timeout{.tv_sec = 5, .tv_usec = 0};
+    if (const int setSockOptReturn{setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout))}; setSockOptReturn == -1) {
+        std::cout << "Error in setsockopt\n";
+        close(fd);
+        return Socket{-1};
     }
 
     std::cout << "Client connected!\n";

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <iostream>
 #include <sys/socket.h>
-
+#include <sys/time.h>
 #include "Socket.h"
 
 class Server {
@@ -28,12 +28,12 @@ public:
         std::cout << "recv returned: " << received_status << std::endl;
 
         if(received_status == -1){
-            std::cout << "Error in receiving";
+            std::cout << "Error in receiving\n";
             return -1;
         }
 
         if (received_status == 0) {
-            std::cout << "Remote has closed the connection";
+            std::cout << "Remote has closed the connection\n";
             return -1;
         }
         return received_status;
@@ -46,18 +46,18 @@ public:
         std::cout << std::endl;
     }
 
-    int sendMessage(const Socket& acceptedConnection, const std::string_view message) {
+    static ssize_t sendMessage(const Socket& acceptedConnection, const std::string_view message) {
         size_t bytes_send{0};
         const size_t message_size = message.size();
         while (bytes_send < message_size) {
-            const size_t send_status = send(acceptedConnection.getFD(), message.data() + bytes_send, message_size-bytes_send,0);
+            const ssize_t send_status = send(acceptedConnection.getFD(), message.data() + bytes_send, message_size-bytes_send,0);
             if (send_status <= 0) {
-                std::cout << "Sending failed";
+                std::cout << "Sending failed\n";
                 return -1;
             }
             bytes_send += send_status;
         }
-        return static_cast<int>(bytes_send);
+        return static_cast<ssize_t>(bytes_send);
     }
     
 };

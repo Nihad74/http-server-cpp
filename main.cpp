@@ -14,11 +14,11 @@ int main() {
     const std::uint16_t port{8089};
     const std::string address{"127.0.0.1"};
 
-    Server server{socket1.getFD(), port, address};
+    const Server server{socket1.getFD(), port, address};
     const int setupStatus = server.setup();
 
     if (setupStatus == -1) {
-        std::cout << "Setup failed";
+        std::cout << "Setup failed\n";
         return 1;
     }
 
@@ -29,19 +29,34 @@ int main() {
             return 1;
         }
 
-        /* while(true){
+        std::string http_request_header{};
+        const std::string headerEnd{"\r\n\r\n"};
+        constexpr std::size_t maxHeaderSize{8 * 1024};
+
+        while (http_request_header.find(headerEnd) == std::string::npos) {
             std::array<char,255> received_bytes{};
             const int received_status = server.receiveMessage(accepted_connection, received_bytes);
-            
+
             if(received_status == -1) {
                 break;
             }
-            
-            Server::printReceivedMessage(received_status, received_bytes);
 
-            
-        } */
-         
+            if (http_request_header.size() + received_status > maxHeaderSize) {
+                std::cout << "Client sends too much data. Surpasses max header size.\n";
+                break;
+            }
+
+            http_request_header.append(received_bytes.data(), received_status);
+        }
+
+        if (http_request_header.find(headerEnd) == std::string::npos) {
+            std::cout << "Failed header extraction. Continue to next client...\n";
+            continue;
+        }
+
+        
+        //Server::printReceivedMessage(received_status, received_bytes);
+
         std::string response_message{"HTTP/1.1 200 OK\r\n"
             "Content-Type:text/plain\r\n"
             "Content-Length:13\r\n"
@@ -50,10 +65,10 @@ int main() {
             "Hello, World!"
         };
 
-        const int bytes_send{server.sendMessage(accepted_connection, response_message)};
+        const ssize_t bytes_send{Server::sendMessage(accepted_connection, response_message)};
 
         if (bytes_send == -1) {
-            break;
+            continue;
         }
         std::cout << "Sent " << bytes_send << "bytes.\n";
 
