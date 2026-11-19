@@ -46,7 +46,7 @@ public:
         std::cout << std::endl;
     }
 
-    size_t sendMessage(const Socket& acceptedConnection, const std::string_view message) {
+    int sendMessage(const Socket& acceptedConnection, const std::string_view message) {
         size_t bytes_send{0};
         const size_t message_size = message.size();
         while (bytes_send < message_size) {
@@ -57,7 +57,7 @@ public:
             }
             bytes_send += send_status;
         }
-        return bytes_send;
+        return static_cast<int>(bytes_send);
     }
     
 };

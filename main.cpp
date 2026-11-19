@@ -29,30 +29,33 @@ int main() {
             return 1;
         }
 
-        while(true){
+        /* while(true){
             std::array<char,255> received_bytes{};
-            // const int received_status = server.receiveMessage(accepted_connection, received_bytes);
-            //
-            // if(received_status == -1) {
-            //     break;
-            // }
-            //
-            // Server::printReceivedMessage(received_status, received_bytes);
+            const int received_status = server.receiveMessage(accepted_connection, received_bytes);
+            
+            if(received_status == -1) {
+                break;
+            }
+            
+            Server::printReceivedMessage(received_status, received_bytes);
 
-            std::string response_message{"HTTP/1.1  200 OK\r\n"
+            
+        } */
+         
+        std::string response_message{"HTTP/1.1 200 OK\r\n"
             "Content-Type:text/plain\r\n"
             "Content-Length:13\r\n"
             "Connection:close\r\n"
             "\r\n"
-            "Hello, World!"};
+            "Hello, World!"
+        };
 
-            const size_t bytes_send{server.sendMessage(accepted_connection, response_message)};
+        const int bytes_send{server.sendMessage(accepted_connection, response_message)};
 
-            if (bytes_send == -1) {
-                break;
-            }
-            std::cout << "Sent " << bytes_send << "bytes.\n";
+        if (bytes_send == -1) {
+            break;
         }
+        std::cout << "Sent " << bytes_send << "bytes.\n";
 
     }
     

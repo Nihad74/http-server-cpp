@@ -24,7 +24,11 @@ int Server::setup() const{
     std::cout << "File descriptor is: " << m_socketFileDescriptor << '\n';
 
     int opt{1};
-    setsockopt(m_socketFileDescriptor, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+    
+    if(const int sockOptReturn{setsockopt(m_socketFileDescriptor, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt))}; sockOptReturn == -1){
+        std::cout << "setSockOptions failed.";
+        return -1; 
+    }
 
     if (const int bindReturn{bind(m_socketFileDescriptor, reinterpret_cast<sockaddr*> (&address), sizeof(address))}; bindReturn == -1) {
         std::perror("bind");
