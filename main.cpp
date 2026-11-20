@@ -5,11 +5,11 @@
 #include <iostream>
 #include <set>
 
+#include "HttpRequest.h"
 #include "Server.h"
 #include "Socket.h"
 
 int main() {
-
     const Socket socket1{socket(PF_INET, SOCK_STREAM, IPPROTO_TCP)};
     const std::uint16_t port{8089};
     const std::string address{"127.0.0.1"};
@@ -22,7 +22,7 @@ int main() {
         return 1;
     }
 
-    while(true){
+    while (true) {
         Socket accepted_connection{server.acceptConnection()};
 
         if (accepted_connection.getFD() == -1) {
@@ -34,10 +34,10 @@ int main() {
         constexpr std::size_t maxHeaderSize{8 * 1024};
 
         while (http_request_header.find(headerEnd) == std::string::npos) {
-            std::array<char,255> received_bytes{};
+            std::array<char, 255> received_bytes{};
             const int received_status = server.receiveMessage(accepted_connection, received_bytes);
 
-            if(received_status == -1) {
+            if (received_status == -1) {
                 break;
             }
 
@@ -54,17 +54,27 @@ int main() {
             continue;
         }
 
-        
-        //Server::printReceivedMessage(received_status, received_bytes);
+        const auto request = HttpRequest::parseHttpRequest(http_request_header);
+        std::string response_message{};
+        if (!request.has_value()) {
+            response_message =
+                "HTTP/1.1 400 BAD REQUEST\r\n"
+                "Content-Type:text/plain\r\n"
+                "Content-Length:12\r\n"
+                "Connection:close\r\n"
+                "\r\n"
+                "Bad Request!";
 
-        std::string response_message{"HTTP/1.1 200 OK\r\n"
-            "Content-Type:text/plain\r\n"
-            "Content-Length:13\r\n"
-            "Connection:close\r\n"
-            "\r\n"
-            "Hello, World!"
-        };
-
+        } else {
+            //Server::printReceivedMessage(received_status, received_bytes);
+            response_message =
+                "HTTP/1.1 200 OK\r\n"
+                "Content-Type:text/plain\r\n"
+                "Content-Length:13\r\n"
+                "Connection:close\r\n"
+                "\r\n"
+                "Hello, World!";
+        }
         const ssize_t bytes_send{Server::sendMessage(accepted_connection, response_message)};
 
         if (bytes_send == -1) {
