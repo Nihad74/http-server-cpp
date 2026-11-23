@@ -11,8 +11,8 @@
 
 int main() {
     const Socket socket1{socket(PF_INET, SOCK_STREAM, IPPROTO_TCP)};
-    const std::uint16_t port{8089};
-    const std::string address{"127.0.0.1"};
+    constexpr std::uint16_t port{8089};
+    constexpr std::string address{"127.0.0.1"};
 
     const Server server{socket1.getFD(), port, address};
     const int setupStatus = server.setup();
@@ -30,7 +30,7 @@ int main() {
         }
 
         std::string http_request_header{};
-        const std::string headerEnd{"\r\n\r\n"};
+        constexpr std::string headerEnd{"\r\n\r\n"};
         constexpr std::size_t maxHeaderSize{8 * 1024};
 
         while (http_request_header.find(headerEnd) == std::string::npos) {
