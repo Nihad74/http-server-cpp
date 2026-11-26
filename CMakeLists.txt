@@ -7,4 +7,6 @@ add_executable(http_server_cpp main.cpp
         Socket.cpp
         Server.cpp
         HttpRequest.cpp
-        HttpRequest.h)
+        HttpRequest.h
+        HttpResponse.h
+        HttpResponse.cpp)

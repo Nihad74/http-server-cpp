@@ -6,7 +6,7 @@
 
 #include <iostream>
 
-Socket::Socket(int fd) : m_fd{fd} {
+Socket::Socket(const int fd) : m_fd{fd} {
 
 }
 

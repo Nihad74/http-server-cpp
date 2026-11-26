@@ -6,13 +6,14 @@
 #include <set>
 
 #include "HttpRequest.h"
+#include "HttpResponse.h"
 #include "Server.h"
 #include "Socket.h"
 
 int main() {
     const Socket socket1{socket(PF_INET, SOCK_STREAM, IPPROTO_TCP)};
     constexpr std::uint16_t port{8089};
-    constexpr std::string address{"127.0.0.1"};
+    const std::string address{"127.0.0.1"};
 
     const Server server{socket1.getFD(), port, address};
     const int setupStatus = server.setup();
@@ -30,7 +31,7 @@ int main() {
         }
 
         std::string http_request_header{};
-        constexpr std::string headerEnd{"\r\n\r\n"};
+        const std::string headerEnd{"\r\n\r\n"};
         constexpr std::size_t maxHeaderSize{8 * 1024};
 
         while (http_request_header.find(headerEnd) == std::string::npos) {
@@ -55,26 +56,7 @@ int main() {
         }
 
         const auto request = HttpRequest::parseHttpRequest(http_request_header);
-        std::string response_message{};
-        if (!request.has_value()) {
-            response_message =
-                "HTTP/1.1 400 BAD REQUEST\r\n"
-                "Content-Type:text/plain\r\n"
-                "Content-Length:12\r\n"
-                "Connection:close\r\n"
-                "\r\n"
-                "Bad Request!";
-
-        } else {
-            //Server::printReceivedMessage(received_status, received_bytes);
-            response_message =
-                "HTTP/1.1 200 OK\r\n"
-                "Content-Type:text/plain\r\n"
-                "Content-Length:13\r\n"
-                "Connection:close\r\n"
-                "\r\n"
-                "Hello, World!";
-        }
+        std::string response_message{HttpResponse::buildResponseFromRequest(request)};
         const ssize_t bytes_send{Server::sendMessage(accepted_connection, response_message)};
 
         if (bytes_send == -1) {
