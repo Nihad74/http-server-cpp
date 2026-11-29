@@ -4,6 +4,7 @@
 
 #ifndef HTTP_SERVER_CPP_HTTPRESPONSE_H
 #define HTTP_SERVER_CPP_HTTPRESPONSE_H
+#include <map>
 #include <string>
 
 #include "HttpRequest.h"
@@ -55,59 +56,45 @@ class HttpResponse {
 private:
     std::string m_responseMessage;
     std::string m_contentType;
-    int m_contentLength{};
-    std::string m_reasonPhrase;
+    std::multimap<std::string, std::string> m_headers{};
     StatusCode m_statusCode;
+
 
 public:
     explicit HttpResponse(std::string_view responseMessage,
         std::string_view contentType,
         StatusCode statusCode);
-    [[nodiscard]] std::string getResponseMessage() const {return m_responseMessage;}
-    [[nodiscard]] std::string getContentType() const {return m_contentType;}
-    [[nodiscard]] int getContentLength() const{return m_contentLength;}
-    [[nodiscard]] std::string getReasonPhrase() const {return m_reasonPhrase;}
+    [[nodiscard]] std::string_view getResponseMessage() const {return m_responseMessage;}
+    [[nodiscard]] std::string_view getContentType() const {return m_contentType;}
+    [[nodiscard]] int getContentLength() const{return static_cast<int>(m_responseMessage.size());}
+    [[nodiscard]] std::string getReasonPhrase() const {return toResponsePhrase(m_statusCode);}
     [[nodiscard]] StatusCode getStatusCode() const {return m_statusCode;}
-
-    static std::string buildResponseFromRequest(const std::optional<HttpRequest>& request) {
-        if (!request.has_value()) {
-            const HttpResponse response{"Bad request", "text/pain", StatusCode::BAD_REQUEST};
-            return toString(response);
-        }
-
-        const std::string requestTarget{request->getTarget()};
-        const HttpMethod requestMethod{request->getMethod()};
-
-        if (requestTarget == "/" && requestMethod == HttpMethod::GET) {
-            const HttpResponse response{"Hello, World!", "text/plain", StatusCode::OK};
-            return toString(response);
-        }
-        if (requestTarget == "/about" && requestMethod == HttpMethod::GET) {
-            const HttpResponse response{"About this server", "text/plain", StatusCode::OK};
-            return toString(response);
-        }
-
-        if (requestTarget == "/health" && requestMethod == HttpMethod::GET) {
-            const HttpResponse response{"OK", "text/plain", StatusCode::OK};
-            return toString(response);
-        }
-
-        if (requestMethod == HttpMethod::GET) {
-            const HttpResponse response{"Not Found", "text/plain", StatusCode::NOT_FOUND};
-            return toString(response);
-        }
-        const HttpResponse response{"Method not allowed", "text/plain", StatusCode::METHOD_NOT_ALLOWED};
-        return toString(response);
-    }
+    [[nodiscard]] std::multimap<std::string, std::string> getHeaders() const {return m_headers;}
 
     static std::string toString(const HttpResponse& response) {
-        return "HTTP/1.1 " + toStatusCodeNumber(response.getStatusCode()) + " " + toResponsePhrase(response.getStatusCode()) + "\r\n"
-        + "Content-Type:" + response.getContentType() + "\r\n"
-        + "Content-Length:" + std::to_string(response.getContentLength()) +"\r\n"
-        + "Connection:close\r\n"
-        + "\r\n"
-        + response.getResponseMessage();
+        std::string responseMessage{"HTTP/1.1 "};
+        responseMessage.append(toStatusCodeNumber(response.getStatusCode()));
+        responseMessage.append(" ");
+        responseMessage.append(toResponsePhrase(response.getStatusCode()));
+        responseMessage.append("\r\n");
+        responseMessage.append("Content-Type:");
+        responseMessage.append(response.getContentType());
+        responseMessage.append("\r\n");
+        for (const auto& [name, value] : response.getHeaders()) {
+            responseMessage.append(name);
+            responseMessage.append(": ");
+            responseMessage.append(value);
+            responseMessage.append("\r\n");
+        }
+        responseMessage.append("Content-Length:");
+        responseMessage.append(std::to_string(response.getContentLength()));
+        responseMessage.append("\r\n");
+        responseMessage.append("\r\n");
+        responseMessage.append(response.getResponseMessage());
+        return responseMessage;
     };
+
+    void addHeader(std::string_view key , std::string_view value);
 
 };
 #endif //HTTP_SERVER_CPP_HTTPRESPONSE_H

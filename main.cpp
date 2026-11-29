@@ -3,10 +3,9 @@
 #include <netinet/in.h>
 #include <array>
 #include <iostream>
-#include <set>
 
 #include "HttpRequest.h"
-#include "HttpResponse.h"
+#include "RequestHandler.h"
 #include "Server.h"
 #include "Socket.h"
 
@@ -31,7 +30,7 @@ int main() {
         }
 
         std::string http_request_header{};
-        const std::string headerEnd{"\r\n\r\n"};
+        constexpr std::string_view headerEnd{"\r\n\r\n"};
         constexpr std::size_t maxHeaderSize{8 * 1024};
 
         while (http_request_header.find(headerEnd) == std::string::npos) {
@@ -56,7 +55,7 @@ int main() {
         }
 
         const auto request = HttpRequest::parseHttpRequest(http_request_header);
-        std::string response_message{HttpResponse::buildResponseFromRequest(request)};
+        std::string response_message{RequestHandler::buildResponseFromRequest(request)};
         const ssize_t bytes_send{Server::sendMessage(accepted_connection, response_message)};
 
         if (bytes_send == -1) {

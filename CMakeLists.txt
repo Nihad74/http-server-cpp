@@ -9,4 +9,5 @@ add_executable(http_server_cpp main.cpp
         HttpRequest.cpp
         HttpRequest.h
         HttpResponse.h
-        HttpResponse.cpp)
+        HttpResponse.cpp
+        RequestHandler.h)
