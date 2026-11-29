@@ -52,9 +52,9 @@ public:
     [[nodiscard]] size_t getContentLength() const{return m_responseMessage.size();}
     [[nodiscard]] std::string getReasonPhrase() const {return toResponsePhrase(m_statusCode);}
     [[nodiscard]] StatusCode getStatusCode() const {return m_statusCode;}
-    [[nodiscard]] std::multimap<std::string, std::string>& getHeaders() {return m_headers;}
+    [[nodiscard]] const std::multimap<std::string, std::string>& getHeaders() const {return m_headers;}
 
-    static std::string toString(HttpResponse& response) {
+    static std::string toString(const HttpResponse& response) {
         std::string responseMessage{"HTTP/1.1 "};
         responseMessage.append(std::to_string(static_cast<int>(response.getStatusCode())));
         responseMessage.append(" ");

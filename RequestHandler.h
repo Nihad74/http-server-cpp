@@ -12,7 +12,7 @@ class RequestHandler {
 public:
     static std::string buildResponseFromRequest(const std::optional<HttpRequest>& request) {
         if (!request.has_value()) {
-            HttpResponse response{"Bad request", "text/plain", StatusCode::BAD_REQUEST};
+            const HttpResponse response{"Bad request", "text/plain", StatusCode::BAD_REQUEST};
             return HttpResponse::toString(response);
         }
 
@@ -20,21 +20,21 @@ public:
         const HttpMethod requestMethod{request->getMethod()};
 
         if (requestTarget == "/" && requestMethod == HttpMethod::GET) {
-            HttpResponse response{"Hello, World!", "text/plain", StatusCode::OK};
+            const HttpResponse response{"Hello, World!", "text/plain", StatusCode::OK};
             return HttpResponse::toString(response);
         }
         if (requestTarget == "/about" && requestMethod == HttpMethod::GET) {
-            HttpResponse response{"About this server", "text/plain", StatusCode::OK};
+            const HttpResponse response{"About this server", "text/plain", StatusCode::OK};
             return HttpResponse::toString(response);
         }
 
         if (requestTarget == "/health" && requestMethod == HttpMethod::GET) {
-            HttpResponse response{"OK", "text/plain", StatusCode::OK};
+            const HttpResponse response{"OK", "text/plain", StatusCode::OK};
             return HttpResponse::toString(response);
         }
 
         if (requestMethod == HttpMethod::GET) {
-            HttpResponse response{"Not Found", "text/plain", StatusCode::NOT_FOUND};
+            const HttpResponse response{"Not Found", "text/plain", StatusCode::NOT_FOUND};
             return HttpResponse::toString(response);
         }
 
