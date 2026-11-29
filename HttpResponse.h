@@ -10,11 +10,11 @@
 #include "HttpRequest.h"
 
 enum class StatusCode {
-    OK,
-    BAD_REQUEST,
-    NOT_FOUND,
-    METHOD_NOT_ALLOWED,
-    INTERNAL_SERVER_ERROR
+    OK = 200,
+    BAD_REQUEST = 400,
+    NOT_FOUND = 404,
+    METHOD_NOT_ALLOWED = 405,
+    INTERNAL_SERVER_ERROR = 500
 };
 
 inline std::string toResponsePhrase(const StatusCode statusCode) {
@@ -34,23 +34,6 @@ inline std::string toResponsePhrase(const StatusCode statusCode) {
     }
 }
 
-inline std::string toStatusCodeNumber(StatusCode statusCode) {
-    switch (statusCode) {
-        case StatusCode::OK:
-            return "200";
-        case StatusCode::BAD_REQUEST:
-            return "400";
-        case StatusCode::NOT_FOUND:
-            return "404";
-        case StatusCode::METHOD_NOT_ALLOWED:
-            return "405";
-        case StatusCode::INTERNAL_SERVER_ERROR:
-            return "500";
-        default:
-            return "-1";
-    }
-
-}
 
 class HttpResponse {
 private:
@@ -66,14 +49,14 @@ public:
         StatusCode statusCode);
     [[nodiscard]] std::string_view getResponseMessage() const {return m_responseMessage;}
     [[nodiscard]] std::string_view getContentType() const {return m_contentType;}
-    [[nodiscard]] int getContentLength() const{return static_cast<int>(m_responseMessage.size());}
+    [[nodiscard]] size_t getContentLength() const{return m_responseMessage.size();}
     [[nodiscard]] std::string getReasonPhrase() const {return toResponsePhrase(m_statusCode);}
     [[nodiscard]] StatusCode getStatusCode() const {return m_statusCode;}
-    [[nodiscard]] std::multimap<std::string, std::string> getHeaders() const {return m_headers;}
+    [[nodiscard]] std::multimap<std::string, std::string>& getHeaders() {return m_headers;}
 
-    static std::string toString(const HttpResponse& response) {
+    static std::string toString(HttpResponse& response) {
         std::string responseMessage{"HTTP/1.1 "};
-        responseMessage.append(toStatusCodeNumber(response.getStatusCode()));
+        responseMessage.append(std::to_string(static_cast<int>(response.getStatusCode())));
         responseMessage.append(" ");
         responseMessage.append(toResponsePhrase(response.getStatusCode()));
         responseMessage.append("\r\n");
@@ -88,6 +71,8 @@ public:
         }
         responseMessage.append("Content-Length:");
         responseMessage.append(std::to_string(response.getContentLength()));
+        responseMessage.append("\r\n");
+        responseMessage.append("Connection:close");
         responseMessage.append("\r\n");
         responseMessage.append("\r\n");
         responseMessage.append(response.getResponseMessage());
