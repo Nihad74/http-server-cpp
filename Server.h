@@ -50,7 +50,7 @@ public:
         size_t bytes_send{0};
         const size_t message_size = message.size();
         while (bytes_send < message_size) {
-            const ssize_t send_status = send(acceptedConnection.getFD(), message.data() + bytes_send, message_size-bytes_send,0);
+            const ssize_t send_status = send(acceptedConnection.getFD(), message.data() + bytes_send, message_size-bytes_send, MSG_NOSIGNAL);
             if (send_status <= 0) {
                 std::cout << "Sending failed\n";
                 return -1;

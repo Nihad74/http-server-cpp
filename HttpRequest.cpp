@@ -38,6 +38,7 @@ std::vector<std::string_view> HttpRequest::getHeaderByKey(const std::string &key
 
 std::optional<std::multimap<std::string, std::string> > HttpRequest::extractAdditionalHeaders(std::string_view remainingHeader) {
     std::multimap<std::string, std::string> headers{};
+    bool foundHeaderEnd{false};
     while (!remainingHeader.empty()) {
         const auto lineEnd = remainingHeader.find("\r\n");
         if (lineEnd == std::string_view::npos) {
@@ -45,20 +46,24 @@ std::optional<std::multimap<std::string, std::string> > HttpRequest::extractAddi
         }
         const auto line = remainingHeader.substr(0, lineEnd);
         if (line.empty()) {
+            foundHeaderEnd = true;
             break;
         }
         const auto delimiterPos{line.find(':')};
         if (delimiterPos == std::string_view::npos) {
-            std::cout << "Header format wrong";
+            std::cout << "Header format wrong\n";
             return std::nullopt;
         }
         const auto key = toLower(line.substr(0, delimiterPos));
-        if (key.empty()) {
+        if (key.empty() || key.find_first_of(" \t") != std::string::npos) {
             return std::nullopt;
         }
         auto value = trim(line.substr(delimiterPos+1));
         headers.emplace(key, value);
         remainingHeader.remove_prefix(lineEnd +2);
+    }
+    if (!foundHeaderEnd) {
+        return std::nullopt;
     }
     return headers;
 }

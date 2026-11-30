@@ -51,6 +51,10 @@ int main() {
 
         if (http_request_header.find(headerEnd) == std::string::npos) {
             std::cout << "Failed header extraction. Continue to next client...\n";
+            if (!http_request_header.empty()) {
+                const std::string response_message{RequestHandler::buildResponseFromRequest(std::nullopt)};
+                Server::sendMessage(accepted_connection, response_message);
+            }
             continue;
         }
 
