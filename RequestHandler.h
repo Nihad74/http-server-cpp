@@ -7,7 +7,7 @@
 #include <string>
 #include "HttpRequest.h"
 #include "HttpResponse.h"
-
+#include <fstream>
 class RequestHandler {
 public:
     static std::string buildResponseFromRequest(const std::optional<HttpRequest>& request) {
@@ -31,6 +31,33 @@ public:
         if (requestTarget == "/health" && requestMethod == HttpMethod::GET) {
             const HttpResponse response{"OK", "text/plain", StatusCode::OK};
             return HttpResponse::toString(response);
+        }
+
+        if (requestTarget == "/index.html" && requestMethod == HttpMethod::GET) {
+            std::ifstream file{"www/index.html", std::ios::binary};
+
+            if (file) {
+                std::string body{
+                    std::istreambuf_iterator<char>{file},
+                    std::istreambuf_iterator<char>{}
+                };
+                const HttpResponse response{body, "text/html;charset=utf-8", StatusCode::OK};
+                return HttpResponse::toString(response);
+            }
+        }
+
+        if (requestTarget == "/porsche.png" && requestMethod == HttpMethod::GET) {
+            std::ifstream file{"www/porsche.png", std::ios::binary};
+
+            if (file) {
+                std::string body{
+                    std::istreambuf_iterator<char>{file},
+                    std::istreambuf_iterator<char>{}
+                };
+
+                const HttpResponse response{body, "image/png", StatusCode::OK};
+                return HttpResponse::toString(response);
+            }
         }
 
         if (requestMethod == HttpMethod::GET) {
