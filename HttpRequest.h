@@ -7,6 +7,7 @@
 
 
 #include <iostream>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -23,12 +24,16 @@ private:
     HttpMethod m_method{};
     std::string m_target{};
     std::string m_version{};
+    std::multimap<std::string, std::string> m_headers{};
     HttpRequest(HttpMethod method, std::string_view target, std::string_view version);
 public:
 
     [[nodiscard]] HttpMethod getMethod() const;
     [[nodiscard]] std::string_view getTarget() const;
     [[nodiscard]] std::string_view getVersion() const;
+    [[nodiscard]] const std::multimap<std::string, std::string>& getHeaders() const {return m_headers;}
+    void addHeader(std::string_view key, std::string_view value);
+    [[nodiscard]] const auto& getHeaderByKey(const std::string& key) const;
 
     static std::optional<HttpRequest> parseHttpRequest(std::string_view header) {
         const size_t pos{header.find("\r\n")};
