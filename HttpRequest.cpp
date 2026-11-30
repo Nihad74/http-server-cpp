@@ -5,9 +5,10 @@
 #include <algorithm>
 #include <vector>
 #include <cctype>
+#include <utility>
 
 HttpRequest::HttpRequest(const HttpMethod method, const std::string_view target, const std::string_view version, std::multimap<std::string, std::string> headers)
-    : m_method{method}, m_target{target}, m_version{version}, m_headers{headers}{
+    : m_method{method}, m_target{target}, m_version{version}, m_headers{std::move(headers)}{
 }
 
 HttpMethod HttpRequest::getMethod() const {

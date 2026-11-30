@@ -90,7 +90,7 @@ public:
         if (!additionalHeaders.has_value()) {
             return std::nullopt;
         }
-        HttpRequest request{method, target, version, additionalHeaders.value()};
+        HttpRequest request{method, target, version, std::move(additionalHeaders.value())};
         return request;
     }
 
