@@ -11,6 +11,8 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
+
 enum class HttpMethod {
     GET,
     POST,
@@ -26,14 +28,18 @@ private:
     std::string m_version{};
     std::multimap<std::string, std::string> m_headers{};
     HttpRequest(HttpMethod method, std::string_view target, std::string_view version);
+    static std::optional<std::multimap<std::string, std::string>> extractAdditionalHeaders(std::string_view remainingHeader);
+    static std::string_view trim(std::string_view sv);
+    static std::string toLower(std::string_view sv);
+
 public:
 
     [[nodiscard]] HttpMethod getMethod() const;
     [[nodiscard]] std::string_view getTarget() const;
     [[nodiscard]] std::string_view getVersion() const;
     [[nodiscard]] const std::multimap<std::string, std::string>& getHeaders() const {return m_headers;}
-    void addHeader(std::string_view key, std::string_view value);
-    [[nodiscard]] const auto& getHeaderByKey(const std::string& key) const;
+    void setHeaders(const std::multimap<std::string, std::string>& headers);
+    [[nodiscard]] std::vector<std::string_view> getHeaderByKey(const std::string& key) const;
 
     static std::optional<HttpRequest> parseHttpRequest(std::string_view header) {
         const size_t pos{header.find("\r\n")};
@@ -77,7 +83,16 @@ public:
             std::cout << "Wrong version.\n";
             return std::nullopt;
         }
-        return HttpRequest{method, target, version};
+
+        //extract headers
+        const std::string_view remainingHeader{header.substr(pos+2)};
+        const std::optional<std::multimap<std::string, std::string>> additionalHeaders{extractAdditionalHeaders(remainingHeader)};
+        HttpRequest request{method, target, version};
+        if (!additionalHeaders.has_value()) {
+            return std::nullopt;
+        }
+        request.setHeaders(additionalHeaders.value());
+        return request;
     }
 
 };
