@@ -12,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <utility>
 
 enum class HttpMethod {
     GET,
@@ -27,7 +28,7 @@ private:
     std::string m_target{};
     std::string m_version{};
     std::multimap<std::string, std::string> m_headers{};
-    HttpRequest(HttpMethod method, std::string_view target, std::string_view version);
+    HttpRequest(HttpMethod method, std::string_view target, std::string_view version, std::multimap<std::string, std::string> headers = {});
     static std::optional<std::multimap<std::string, std::string>> extractAdditionalHeaders(std::string_view remainingHeader);
     static std::string_view trim(std::string_view sv);
     static std::string toLower(std::string_view sv);
@@ -38,8 +39,7 @@ public:
     [[nodiscard]] std::string_view getTarget() const;
     [[nodiscard]] std::string_view getVersion() const;
     [[nodiscard]] const std::multimap<std::string, std::string>& getHeaders() const {return m_headers;}
-    void setHeaders(const std::multimap<std::string, std::string>& headers);
-    [[nodiscard]] std::vector<std::string_view> getHeaderByKey(const std::string& key) const;
+    [[nodiscard]] std::vector<std::string_view> getHeaderByKey(std::string_view key) const;
 
     static std::optional<HttpRequest> parseHttpRequest(std::string_view header) {
         const size_t pos{header.find("\r\n")};
@@ -86,12 +86,11 @@ public:
 
         //extract headers
         const std::string_view remainingHeader{header.substr(pos+2)};
-        const std::optional<std::multimap<std::string, std::string>> additionalHeaders{extractAdditionalHeaders(remainingHeader)};
-        HttpRequest request{method, target, version};
+        std::optional<std::multimap<std::string, std::string>> additionalHeaders{extractAdditionalHeaders(remainingHeader)};
         if (!additionalHeaders.has_value()) {
             return std::nullopt;
         }
-        request.setHeaders(additionalHeaders.value());
+        HttpRequest request{method, target, version, additionalHeaders.value()};
         return request;
     }
 

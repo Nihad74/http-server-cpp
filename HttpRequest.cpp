@@ -6,8 +6,8 @@
 #include <vector>
 #include <cctype>
 
-HttpRequest::HttpRequest(const HttpMethod method, const std::string_view target, const std::string_view version)
-    : m_method{method}, m_target{target}, m_version{version}{
+HttpRequest::HttpRequest(const HttpMethod method, const std::string_view target, const std::string_view version, std::multimap<std::string, std::string> headers)
+    : m_method{method}, m_target{target}, m_version{version}, m_headers{headers}{
 }
 
 HttpMethod HttpRequest::getMethod() const {
@@ -22,11 +22,8 @@ std::string_view HttpRequest::getVersion() const {
     return m_version;
 }
 
-void HttpRequest::setHeaders(const std::multimap<std::string, std::string> &headers) {
-    m_headers = headers;
-}
 
-std::vector<std::string_view> HttpRequest::getHeaderByKey(const std::string &key) const {
+std::vector<std::string_view> HttpRequest::getHeaderByKey(const std::string_view key) const {
     const auto [first, last] = m_headers.equal_range(toLower(key));
     std::vector<std::string_view> results{};
 
