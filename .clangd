@@ -1,0 +1,13 @@
+CompileFlags:
+  CompilationDatabase: build
+  Add: [-Wall, -Wextra]
+Diagnostics:
+  UnusedIncludes: Strict
+  MissingIncludes: None
+  ClangTidy:
+    Add: [modernize-*, bugprone-*, performance-*, readability-*]
+    Remove: [modernize-use-trailing-return-type, readability-magic-numbers]
+InlayHints:
+  Enabled: true
+  ParameterNames: true
+  DeducedTypes: true
