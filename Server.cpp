@@ -82,9 +82,15 @@ void Server::handleClient(const Socket& acceptedConnection, std::string requestB
     constexpr std::string_view headerEnd{"\r\n\r\n"};
     constexpr std::size_t maxHeaderSize{8 * 1024};
 
-    if(requestBytes.size() > maxHeaderSize){
-        std::cout << "Client sends too much data. Surpasses max header size.\n";
-        return; 
+    const auto headerEndPos = http_request_header.find(headerEnd);
+    const bool headerTooLarge = headerEndPos == std::string::npos
+        ? http_request_header.size() >= maxHeaderSize
+        : headerEndPos + headerEnd.size() > maxHeaderSize;
+
+    if (headerTooLarge) {
+        const auto response = RequestHandler::buildResponseFromRequest(std::nullopt);
+        sendMessage(acceptedConnection, response);
+        return;
     }
 
     while (http_request_header.find(headerEnd) == std::string::npos) {
