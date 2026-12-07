@@ -12,24 +12,34 @@
 #include <mutex>
 #include <condition_variable>
 #include <thread>
+#include <poll.h>
+#include <vector>
+#include <string>
+#include <utility>
+#include <unordered_map>
 
 int main() {
     const Socket socket1{socket(PF_INET, SOCK_STREAM, IPPROTO_TCP)};
     constexpr std::uint16_t port{8089};
     const std::string address{"127.0.0.1"};
-
     const Server server{socket1.getFD(), port, address};
-    const int setupStatus = server.setup();
 
+    const int setupStatus = server.setup();
     if (setupStatus == -1) {
         std::cout << "Setup failed\n";
         return 1;
     }
 
-    std::queue<Socket> clients{};
+
+    struct WaitingClient {
+        Socket socket;
+        std::string requestBytes;
+    };
+    std::queue<WaitingClient> clients{};
     std::mutex queueMutex{};
     std::condition_variable queueReady{};
-    bool stopping = false; 
+    bool stopping = false;
+    
     auto workerLoop = [&]{
         while(true){
             std::unique_lock lock{queueMutex};
@@ -37,35 +47,72 @@ int main() {
             if(stopping && clients.empty()){
                 break;
             }
-            Socket nextClient{std::move(clients.front())};
+            WaitingClient nextClient{std::move(clients.front())};
             clients.pop();
             lock.unlock();
-            server.handleClient(nextClient);
+            server.handleClient(nextClient.socket, std::move(nextClient.requestBytes));
         }
     };
     std::thread firstWorker{workerLoop};
     std::thread secondWorker{workerLoop};
-    while (true) {
-        Socket client{server.acceptConnection()};
+
+    std::vector<pollfd> pollFds{
+        {.fd = socket1.getFD(), .events = POLLIN, .revents = 0},
+    };
+
     
-        if (client.getFD() == -1) {
+    
+    std::unordered_map<int, WaitingClient> waitingClients;
+    while (true) {
+        const int pollStatus{poll(pollFds.data(), pollFds.size(), -1)};
+
+        const short listenerEvents = pollFds.front().revents;
+
+        if (pollStatus < 0 ||
+            (listenerEvents & (POLLERR | POLLHUP | POLLNVAL)) != 0) {
             break;
         }
-    
-        {
-            std::lock_guard lock{queueMutex};
-            clients.push(std::move(client));
+
+        for (auto entry = pollFds.begin() + 1; entry != pollFds.end();) {
+            if (entry->revents == 0) {
+                ++entry;
+                continue;
+            }
+        
+            if ((entry->revents & POLLIN) != 0) {
+                {
+                    std::lock_guard lock{queueMutex};
+                    clients.push(std::move(waitingClients.at(entry->fd)));
+                }
+                queueReady.notify_one();
+            }
+        
+            waitingClients.erase(entry->fd);
+            entry = pollFds.erase(entry);
         }
-        queueReady.notify_one();
+        
+        if(listenerEvents & POLLIN){
+            std::cout << "Connection waits for accept\n";
+            Socket client{server.acceptConnection()};
+        
+            if (client.getFD() == -1) {
+                break;
+            }
+
+            const int clientFD = client.getFD();
+        waitingClients.emplace(clientFD, WaitingClient{std::move(client), {}});
+            pollFds.push_back({.fd = clientFD, .events = POLLIN, .revents = 0});
+        }
     }
-    
+
     {
         std::lock_guard lock{queueMutex};
         stopping = true;
     }
+    
     queueReady.notify_all();
     firstWorker.join();
     secondWorker.join();
-    
+
     return 1;
 }

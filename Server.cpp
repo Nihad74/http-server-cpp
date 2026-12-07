@@ -23,7 +23,7 @@ int Server::setup() const{
     }
 
 
-    std::cout << "File descriptor is: " << m_socketFileDescriptor << '\n';
+    std::cout << "Server: File descriptor is: " << m_socketFileDescriptor << '\n';
 
     constexpr int opt{1};
     
@@ -77,7 +77,7 @@ Socket Server::acceptConnection() const {
     return Socket{fd};
 }
 
-void Server::handleClient(const Socket& acceptedConnection) const{
+void Server::handleClient(const Socket& acceptedConnection, std::string requestBytes) const{
     std::string http_request_header{};
     constexpr std::string_view headerEnd{"\r\n\r\n"};
     constexpr std::size_t maxHeaderSize{8 * 1024};
