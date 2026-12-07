@@ -78,20 +78,20 @@ Socket Server::acceptConnection() const {
 }
 
 void Server::handleClient(const Socket& acceptedConnection, std::string requestBytes) const{
-    std::string http_request_header{};
+    std::string http_request_header{std::move(requestBytes)};
     constexpr std::string_view headerEnd{"\r\n\r\n"};
     constexpr std::size_t maxHeaderSize{8 * 1024};
+
+    if(requestBytes.size() > maxHeaderSize){
+        std::cout << "Client sends too much data. Surpasses max header size.\n";
+        return; 
+    }
 
     while (http_request_header.find(headerEnd) == std::string::npos) {
         std::array<char, 255> received_bytes{};
         const int received_status = receiveMessage(acceptedConnection, received_bytes);
 
         if (received_status == -1) {
-            break;
-        }
-
-        if (http_request_header.size() + received_status > maxHeaderSize) {
-            std::cout << "Client sends too much data. Surpasses max header size.\n";
             break;
         }
 

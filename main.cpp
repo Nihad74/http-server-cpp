@@ -17,12 +17,14 @@
 #include <string>
 #include <utility>
 #include <unordered_map>
+#include <cerrno>
 
 int main() {
     const Socket socket1{socket(PF_INET, SOCK_STREAM, IPPROTO_TCP)};
     constexpr std::uint16_t port{8089};
     const std::string address{"127.0.0.1"};
     const Server server{socket1.getFD(), port, address};
+    const int maxHeaderSize{8*1024};
 
     const int setupStatus = server.setup();
     if (setupStatus == -1) {
@@ -80,11 +82,33 @@ int main() {
             }
         
             if ((entry->revents & POLLIN) != 0) {
-                {
-                    std::lock_guard lock{queueMutex};
-                    clients.push(std::move(waitingClients.at(entry->fd)));
+                auto& client = waitingClients.at(entry->fd);
+                std::array<char, 4096> buffer;
+
+                const auto bytesRead = recv(entry->fd, buffer.data(), buffer.size(), MSG_DONTWAIT);
+
+                if (bytesRead < 0 &&
+                    (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) {
+                    ++entry;
+                    continue;
                 }
-                queueReady.notify_one();
+
+                if (bytesRead > 0) {
+                    client.requestBytes.append(buffer.data(), static_cast<std::size_t>(bytesRead));
+
+                    const bool headersComplete = client.requestBytes.find("\r\n\r\n") != std::string::npos;
+
+                    if (!headersComplete && client.requestBytes.size() < maxHeaderSize) {
+                        ++entry;
+                        continue;
+                    }
+
+                    {
+                        std::lock_guard lock{queueMutex};
+                        clients.push(std::move(client));
+                    }
+                    queueReady.notify_one();
+                }
             }
         
             waitingClients.erase(entry->fd);
@@ -100,7 +124,7 @@ int main() {
             }
 
             const int clientFD = client.getFD();
-        waitingClients.emplace(clientFD, WaitingClient{std::move(client), {}});
+            waitingClients.emplace(clientFD, WaitingClient{std::move(client), {}});
             pollFds.push_back({.fd = clientFD, .events = POLLIN, .revents = 0});
         }
     }
