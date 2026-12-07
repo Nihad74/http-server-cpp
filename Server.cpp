@@ -5,6 +5,8 @@
 #include <array>
 
 #include "Socket.h"
+#include "HttpRequest.h"
+#include "RequestHandler.h"
 
 Server::Server(int socketFileDescriptor, std::uint16_t port, std::string_view address):
 m_socketFileDescriptor{socketFileDescriptor}, m_port{port}, m_address{address}
@@ -73,6 +75,46 @@ Socket Server::acceptConnection() const {
 
     std::cout << "Client connected!\n";
     return Socket{fd};
+}
+
+void Server::handleClient(const Socket& acceptedConnection) const{
+    std::string http_request_header{};
+    constexpr std::string_view headerEnd{"\r\n\r\n"};
+    constexpr std::size_t maxHeaderSize{8 * 1024};
+
+    while (http_request_header.find(headerEnd) == std::string::npos) {
+        std::array<char, 255> received_bytes{};
+        const int received_status = receiveMessage(acceptedConnection, received_bytes);
+
+        if (received_status == -1) {
+            break;
+        }
+
+        if (http_request_header.size() + received_status > maxHeaderSize) {
+            std::cout << "Client sends too much data. Surpasses max header size.\n";
+            break;
+        }
+
+        http_request_header.append(received_bytes.data(), received_status);
+    }
+
+    if (http_request_header.find(headerEnd) == std::string::npos) {
+        std::cout << "Failed header extraction. Continue to next client...\n";
+        if (!http_request_header.empty()) {
+            const std::string response_message{RequestHandler::buildResponseFromRequest(std::nullopt)};
+            Server::sendMessage(acceptedConnection, response_message);
+        }
+        return; 
+    }
+
+    const auto request = HttpRequest::parseHttpRequest(http_request_header);
+    std::string response_message{RequestHandler::buildResponseFromRequest(request)};
+    const ssize_t bytes_send{Server::sendMessage(acceptedConnection, response_message)};
+
+    if (bytes_send == -1) {
+        return; 
+    }
+    std::cout << "Sent " << bytes_send << "bytes.\n";
 }
 
 

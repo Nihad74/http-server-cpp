@@ -60,4 +60,5 @@ public:
         return static_cast<ssize_t>(bytes_send);
     }
     
+    void handleClient(const Socket& acceptedConnection) const;
 };

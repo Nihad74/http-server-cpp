@@ -5,9 +5,14 @@
 #include "Socket.h"
 
 #include <iostream>
+#include <utility>
 
 Socket::Socket(const int fd) : m_fd{fd} {
 
+}
+
+Socket::Socket(Socket&& other) noexcept : m_fd{std::exchange(other.m_fd, -1)}{
+    
 }
 
 int Socket::getFD() const {

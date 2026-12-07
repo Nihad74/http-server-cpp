@@ -8,6 +8,10 @@
 #include "RequestHandler.h"
 #include "Server.h"
 #include "Socket.h"
+#include <queue>
+#include <mutex>
+#include <condition_variable>
+#include <thread>
 
 int main() {
     const Socket socket1{socket(PF_INET, SOCK_STREAM, IPPROTO_TCP)};
@@ -22,52 +26,46 @@ int main() {
         return 1;
     }
 
+    std::queue<Socket> clients{};
+    std::mutex queueMutex{};
+    std::condition_variable queueReady{};
+    bool stopping = false; 
+    auto workerLoop = [&]{
+        while(true){
+            std::unique_lock lock{queueMutex};
+            queueReady.wait(lock, [&]{return stopping || !clients.empty();});
+            if(stopping && clients.empty()){
+                break;
+            }
+            Socket nextClient{std::move(clients.front())};
+            clients.pop();
+            lock.unlock();
+            server.handleClient(nextClient);
+        }
+    };
+    std::thread firstWorker{workerLoop};
+    std::thread secondWorker{workerLoop};
     while (true) {
-        Socket accepted_connection{server.acceptConnection()};
-
-        if (accepted_connection.getFD() == -1) {
-            return 1;
+        Socket client{server.acceptConnection()};
+    
+        if (client.getFD() == -1) {
+            break;
         }
-
-        std::string http_request_header{};
-        constexpr std::string_view headerEnd{"\r\n\r\n"};
-        constexpr std::size_t maxHeaderSize{8 * 1024};
-
-        while (http_request_header.find(headerEnd) == std::string::npos) {
-            std::array<char, 255> received_bytes{};
-            const int received_status = server.receiveMessage(accepted_connection, received_bytes);
-
-            if (received_status == -1) {
-                break;
-            }
-
-            if (http_request_header.size() + received_status > maxHeaderSize) {
-                std::cout << "Client sends too much data. Surpasses max header size.\n";
-                break;
-            }
-
-            http_request_header.append(received_bytes.data(), received_status);
+    
+        {
+            std::lock_guard lock{queueMutex};
+            clients.push(std::move(client));
         }
-
-        if (http_request_header.find(headerEnd) == std::string::npos) {
-            std::cout << "Failed header extraction. Continue to next client...\n";
-            if (!http_request_header.empty()) {
-                const std::string response_message{RequestHandler::buildResponseFromRequest(std::nullopt)};
-                Server::sendMessage(accepted_connection, response_message);
-            }
-            continue;
-        }
-
-        const auto request = HttpRequest::parseHttpRequest(http_request_header);
-        std::string response_message{RequestHandler::buildResponseFromRequest(request)};
-        const ssize_t bytes_send{Server::sendMessage(accepted_connection, response_message)};
-
-        if (bytes_send == -1) {
-            continue;
-        }
-        std::cout << "Sent " << bytes_send << "bytes.\n";
-
+        queueReady.notify_one();
     }
     
-    return 0;
+    {
+        std::lock_guard lock{queueMutex};
+        stopping = true;
+    }
+    queueReady.notify_all();
+    firstWorker.join();
+    secondWorker.join();
+    
+    return 1;
 }
